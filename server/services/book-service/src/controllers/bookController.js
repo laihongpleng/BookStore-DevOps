@@ -135,10 +135,100 @@ async function deleteBook(req, res) {
 }
 
 
+async function decreaseBookStock(req, res) {
+  try {
+    const { quantity } = req.body;
+
+    if (!Number.isInteger(quantity) || quantity <= 0) {
+      return res.status(400).json({
+        message: "Invalid quantity",
+      });
+    }
+
+    const book = await Book.findOneAndUpdate(
+      {
+        _id: req.params.id,
+        stock: { $gte: quantity },
+      },
+      {
+        $inc: { stock: -quantity },
+      },
+      {
+        new: true,
+      }
+    );
+
+    if (!book) {
+      const existingBook = await Book.findById(req.params.id);
+
+      if (!existingBook) {
+        return res.status(404).json({
+          message: "Book not found",
+        });
+      }
+
+      return res.status(400).json({
+        message: "Not enough stock",
+      });
+    }
+
+    res.status(200).json({
+      message: "Book stock decreased successfully",
+      book,
+    });
+  } catch (error) {
+    res.status(500).json({
+      message: error.message,
+    });
+  }
+}
+
+
+async function increaseBookStock(req, res) {
+  try {
+    const { quantity } = req.body;
+
+    if (!Number.isInteger(quantity) || quantity <= 0) {
+      return res.status(400).json({
+        message: "Invalid quantity",
+      });
+    }
+
+    const book = await Book.findByIdAndUpdate(
+      req.params.id,
+      {
+        $inc: { stock: quantity },
+      },
+      {
+        new: true,
+      }
+    );
+
+    if (!book) {
+      return res.status(404).json({
+        message: "Book not found",
+      });
+    }
+
+    res.status(200).json({
+      message: "Book stock increased successfully",
+      book,
+    });
+  } catch (error) {
+    res.status(500).json({
+      message: error.message,
+    });
+  }
+}
+
+
+
 export {
   createBook,
   getBooks,
   getBookById,
   updateBook,
-  deleteBook
+  deleteBook,
+  decreaseBookStock,
+  increaseBookStock
 };

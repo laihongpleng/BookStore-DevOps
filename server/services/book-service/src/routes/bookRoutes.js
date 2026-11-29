@@ -5,7 +5,9 @@ import {
   getBooks,
   getBookById,
   updateBook,
-  deleteBook
+  deleteBook,
+  decreaseBookStock,
+  increaseBookStock
 } from "../controllers/bookController.js";
 
 import protect from "../middleware/authMiddleware.js";
@@ -21,5 +23,7 @@ router.get("/:id", getBookById);
 router.post("/", protect, adminOnly, createBook);
 router.put("/:id", protect, adminOnly, updateBook);
 router.delete("/:id", protect, adminOnly, deleteBook);
+router.patch("/:id/stock", decreaseBookStock);
+router.patch("/:id/stock/increase", increaseBookStock);
 
 export default router;
