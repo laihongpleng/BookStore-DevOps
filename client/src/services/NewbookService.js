@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import api from "../services/api"; // ✅ update this to your actual api.js path
+import api from "./index";
 import Nav from "./Nav";
 import Footer from "./Footer";
 

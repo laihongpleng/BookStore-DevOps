@@ -40,17 +40,9 @@ export const addToCartService = async (data) => {
     }
 };
 
-export async function updateCartItemService(itemId, data, token) {
+export async function updateCartItemService(itemId, data) {
   try {
-    const response = await axios.put(
-      `http://localhost:3000/api/cart/items/${itemId}`,
-      data,
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      }
-    );
+    const response = await api.put(`/cart/items/${itemId}`, data);
     return response.data;
   } catch (error) {
     console.error("Error updating cart item:", error);
