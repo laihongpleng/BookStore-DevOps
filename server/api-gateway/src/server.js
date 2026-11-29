@@ -42,6 +42,15 @@ app.get("/", (req, res) => {
   });
 });
 
+app.use(
+  "/api/cart",
+  createProxyMiddleware({
+    target: process.env.ORDER_SERVICE_URL,
+    changeOrigin: true,
+    pathRewrite: (path) => `/api/cart${path}`,
+  })
+);
+
 const PORT = process.env.PORT || 5000;
 
 app.listen(PORT, () => {
