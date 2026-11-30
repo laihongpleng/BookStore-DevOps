@@ -14,7 +14,6 @@ export default function NewBooks() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
-  // Optional category-based styling
   const categoryStyles = {
     1: {
       bgColor: '#c99e71ff',
@@ -37,7 +36,7 @@ export default function NewBooks() {
       const dateStr = fiveDaysAgo.toISOString().split("T")[0];
 
       try {
-        const res = await axios.get(`http://localhost:3000/api/books?createdAfter=${dateStr}`);
+        const res = await axios.get(`http://localhost:5000/api/books?createdAfter=${dateStr}`);
         setNewBooks(res.data);
       } catch (err) {
         setError("Failed to fetch new books.");
@@ -135,17 +134,18 @@ export default function NewBooks() {
               )}
 
               <button
-                onClick={() => handleAddToCart(book)}
-                className="btn btn-danger rounded-pill px-4 mt-2"
-              >
-                Add to Cart
-              </button>
+                      onClick={() => handleAddToCart(book)}
+                      className="btn btn-danger w-70 mt-2 rounded-pill"
+                      style={{ fontSize: "0.7rem" }}
+                    >
+                      ADD TO CART
+                    </button>
             </div>
           </div>
         ))
       )}
 
-      {/* Pagination controls */}
+    
       {totalPages > 1 && (
         <div className="d-flex justify-content-center mt-4">
           <nav>

@@ -9,7 +9,7 @@ const Master = () => {
       <Header />
       <Navbar />
       
-      {/* Main content grows to fill space */}
+
       <main style={{ flex: '1 0 auto' }} className="main">
         <Outlet />
       </main>

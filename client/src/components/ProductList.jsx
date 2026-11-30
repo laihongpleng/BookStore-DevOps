@@ -10,7 +10,6 @@ const ProductList = ({ data }) => {
 
   useEffect(() => {
     if (status === 'success') {
-      // alert('Product added to cart');
       dispatch(resetCartStatus());
     }
   }, [status]);
@@ -51,13 +50,12 @@ const ProductList = ({ data }) => {
               />
 
               <div className="card-body d-flex flex-column">
-                {/* Author and Title */}
+               
                 <p className="card-text text-muted mb-1">
                   <small>{authorText}</small>
                 </p>
                 <h6 className="card-title">{titleText}</h6>
 
-                {/* Price */}
                 <div className="mt-auto flex-column justify-content-center">
                   <p className="card-text mb-0">
                     <span className="text-decoration-line-through text-danger me-2">

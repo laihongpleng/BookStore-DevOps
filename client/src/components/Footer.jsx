@@ -4,7 +4,7 @@ const Footer = () => {
     <footer className=" text-white py-5 rounded-t-lg shadow-lg"style={{ backgroundColor: '#30075c' }}>
       <div className="container">
         <div className="row">
-          {/* BookishCloud Section */}
+          
           <div className="col-md-4 mb-4 mb-md-0 text-center text-md-start">
             <h3 className="h5 mb-3">BookishCloud<sup style={{ fontSize: '0.6em', marginLeft: '2px' }}>&trade;</sup></h3>
 
@@ -15,7 +15,7 @@ const Footer = () => {
           </div>
           <div className="col-md-4 mb-4 mb-md-0 text-center text-md-start">
             <h3 className="h5 mb-3">Link to Category</h3>
-              <div className="d-flex">{/* First column */}
+              <div className="d-flex">
                 <ul className="list-unstyled me-5">
                   <li><Link to="/category/1" className="text-white text-decoration-none">Fantasy</Link></li>
                   <li><Link to="/category/2" className="text-white text-decoration-none">Horror</Link></li>
@@ -24,7 +24,6 @@ const Footer = () => {
                   
                 </ul>
 
-                {/* Second column */}
               <ul className="list-unstyled ">
                 <li><Link to="/category/5" className="text-white text-decoration-none">Mystery, Thrillers & Crime</Link></li>
                 <li><Link to="/category/6" className="text-white text-decoration-none">Manga</Link></li>
@@ -36,11 +35,10 @@ const Footer = () => {
       </div>
 
 
-          {/* Follow Us & Learn More Section */}
           <div className="col-md-4 text-center text-md-start">
             <h3 className="h5 mb-3">Follow us</h3>
             <div className="d-flex justify-content-center justify-content-md-start mb-3">
-              {/* Font Awesome Icons */}
+
               <a href="https://facebook.com" target="_blank" rel="noopener noreferrer" className="text-white me-3">
                 <i className="fab fa-facebook-f fa-lg"></i>
               </a>
@@ -65,7 +63,6 @@ const Footer = () => {
           </div>
         </div>
 
-        {/* Copyright Section */}
         <div className="row mt-4 pt-3 border-top border-secondary">
           <div className="col text-center">
             <p className="text-white small mb-0">

@@ -4,39 +4,72 @@ import { useSelector, useDispatch } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { CreditCard, Package, CircleDollarSign } from "lucide-react";
 import { clearCart } from "../stores/cartStore";
-import axios from "axios";
+import api from "../services";
+
 
 const MessageModal = ({ message, onClose }) => {
   if (!message) return null;
 
   return (
-    <div className="modal show d-block" tabIndex="-1">
-      <div className="modal-dialog modal-dialog-centered">
-        <div className="modal-content">
-          <div className="modal-header">
-            <h5 className="modal-title">Order Status</h5>
-            <button type="button" className="btn-close" onClick={onClose}></button>
-          </div>
-          <div className="modal-body">
-            <p>{message}</p>
-          </div>
-          <div className="modal-footer">
-            <button className="btn btn-primary" onClick={onClose}>
-              Close
-            </button>
-          </div>
+    <div
+      onClick={onClose}
+      style={{
+        position: "fixed",
+        inset: 0,
+        zIndex: 2000,
+        backgroundColor: "rgba(0, 0, 0, 0.5)",
+        display: "flex",
+        justifyContent: "center",
+        alignItems: "center",
+        padding: "15px",
+      }}
+    >
+      <div
+        className="card shadow-lg"
+        onClick={(e) => e.stopPropagation()}
+        style={{
+          width: "100%",
+          maxWidth: "450px",
+          borderRadius: "12px",
+        }}
+      >
+        <div className="card-header d-flex justify-content-between align-items-center">
+          <h5 className="mb-0">Order Status</h5>
+
+          <button
+            type="button"
+            className="btn-close"
+            onClick={onClose}
+            aria-label="Close"
+          ></button>
+        </div>
+
+        <div className="card-body text-center py-4">
+          <p className="mb-0">{message}</p>
+        </div>
+
+        <div className="card-footer text-end">
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={onClose}
+          >
+            Close
+          </button>
         </div>
       </div>
-      <div className="modal-backdrop fade show"></div>
     </div>
   );
 };
+
 
 export default function Checkout() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
-  const cartItems = useSelector((state) => state.carts.cartItems || []);
+  const cartItems = useSelector(
+    (state) => state.carts?.cartItems || []
+  );
 
   const [formData, setFormData] = useState({
     shipping_name: "",
@@ -45,19 +78,27 @@ export default function Checkout() {
     payment_method: "ABA",
     promoCode: "",
   });
+
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+  const [orderPlaced, setOrderPlaced] = useState(false);
 
-  const total = cartItems
-    .reduce((acc, item) => acc + item.price * item.quantity, 0)
-    .toFixed(2);
-  const shippingTotal = (0).toFixed(2); // Adjust if needed
-  const grandTotal = (parseFloat(total) + parseFloat(shippingTotal)).toFixed(2);
+  const total = cartItems.reduce(
+    (acc, item) => acc + item.price * item.quantity,
+    0
+  ).toFixed(2);
+
+  const shippingTotal = "0.00";
+
+  const grandTotal = (
+    Number(total) + Number(shippingTotal)
+  ).toFixed(2);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({
-      ...prev,
+
+    setFormData((previous) => ({
+      ...previous,
       [name]: value,
     }));
   };
@@ -85,10 +126,22 @@ export default function Checkout() {
       return;
     }
 
-    const token = localStorage.getItem("token");
-    if (!token) {
+    const savedUser = localStorage.getItem("user");
+    const user = savedUser ? JSON.parse(savedUser) : null;
+
+    if (!user?.id) {
       setMessage("Please log in to checkout.");
       navigate("/login");
+      return;
+    }
+
+    const items = cartItems.map((item) => ({
+      bookId: item.bookId,
+      quantity: Number(item.quantity),
+    }));
+
+    if (items.some((item) => !item.bookId || item.quantity < 1)) {
+      setMessage("Some cart items are invalid. Please check your cart.");
       return;
     }
 
@@ -96,42 +149,43 @@ export default function Checkout() {
       setLoading(true);
       setMessage("");
 
-      const response = await axios.post(
-        "http://localhost:3000/api/orders/checkout",
-        {
-          payment_method: formData.payment_method,
-          shipping_info: {
-            name: formData.shipping_name.trim(),
-            address: formData.shipping_address.trim(),
-            phone: formData.shipping_phone.trim(),
-          },
-          // You can also pass promoCode if you implement it server side
-        },
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        }
-      );
+      const response = await api.post("/orders", {
+        customerId: user.id,
+        items,
+      });
 
-      if (response.data.success) {
-        setMessage("✅ Checkout successful! Redirecting...");
-        dispatch(clearCart());
-        setTimeout(() => navigate("/ThankYou"), 3000);
-      } else {
-        setMessage("Checkout failed. Please try again.");
-      }
+      console.log("Order created:", response.data);
+
+      setOrderPlaced(true);
+      setMessage("Order placed successfully!");
+      dispatch(clearCart());
+
     } catch (err) {
-      console.error("Checkout error:", err);
-      setMessage("An error occurred during checkout. Please try again later.");
+      console.error("Checkout error:", err.response?.data || err);
+
+      setMessage(
+        err.response?.data?.message ||
+        "An error occurred during checkout. Please try again."
+      );
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleCloseModal = () => {
+    setMessage("");
+
+    if (orderPlaced) {
+      setOrderPlaced(false);
+      navigate("/ThankYou");
     }
   };
 
   return (
     <div className="container my-5">
       <h2 className="text-center mb-4">Secure Checkout</h2>
+
       <form onSubmit={handlePlaceOrder} className="row g-5">
-        {/* Shipping Form */}
         <div className="col-lg-7">
           <h4 className="mb-3">
             <Package size={20} className="me-2 text-primary" />
@@ -191,9 +245,8 @@ export default function Checkout() {
           </select>
         </div>
 
-        {/* Order Summary */}
         <div className="col-lg-5">
-          <div className="card border shadow-sm top-0">
+          <div className="card border shadow-sm">
             <div className="card-body">
               <h5 className="card-title mb-4 d-flex align-items-center">
                 <CircleDollarSign size={20} className="me-2 text-primary" />
@@ -211,7 +264,11 @@ export default function Checkout() {
                     value={formData.promoCode}
                     onChange={handleChange}
                   />
-                  <button type="button" className="btn btn-outline-primary">
+
+                  <button
+                    type="button"
+                    className="btn btn-outline-primary"
+                  >
                     Apply
                   </button>
                 </div>
@@ -222,10 +279,12 @@ export default function Checkout() {
                   <span>Item Total</span>
                   <strong>${total}</strong>
                 </li>
+
                 <li className="list-group-item d-flex justify-content-between">
                   <span>Shipping</span>
                   <strong>${shippingTotal}</strong>
                 </li>
+
                 <li className="list-group-item d-flex justify-content-between">
                   <span>Total</span>
                   <strong>${grandTotal}</strong>
@@ -235,16 +294,9 @@ export default function Checkout() {
               <button
                 type="submit"
                 className="btn btn-primary w-100"
-                disabled={loading}
+                disabled={loading || cartItems.length === 0}
               >
-                {loading ? (
-                  <div
-                    className="spinner-border spinner-border-sm text-light"
-                    role="status"
-                  ></div>
-                ) : (
-                  "PLACE ORDER"
-                )}
+                {loading ? "Processing..." : "PLACE ORDER"}
               </button>
 
               <p className="text-muted small mt-3 text-center">
@@ -255,8 +307,10 @@ export default function Checkout() {
         </div>
       </form>
 
-      {/* Modal */}
-      <MessageModal message={message} onClose={() => setMessage("")} />
+      <MessageModal
+        message={message}
+        onClose={handleCloseModal}
+      />
     </div>
   );
 }

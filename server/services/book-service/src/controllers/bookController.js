@@ -37,10 +37,27 @@ async function createBook(req, res) {
   }
 }
 
-// Get all books
 async function getBooks(req, res) {
   try {
-    const books = await Book.find();
+    const filter = {};
+
+    if (req.query.createdAfter) {
+      const date = new Date(req.query.createdAfter);
+
+      if (isNaN(date.getTime())) {
+        return res.status(400).json({
+          message: "Invalid createdAfter date"
+        });
+      }
+
+      filter.createdAt = {
+        $gte: date
+      };
+    }
+
+    const books = await Book.find(filter).sort({
+      createdAt: -1
+    });
 
     res.status(200).json({
       message: "Books retrieved successfully",
@@ -80,7 +97,25 @@ async function getBookById(req, res) {
   }
 }
 
-// Update book
+async function getBooksByCategory(req, res) {
+  try {
+    const books = await Book.find({
+      category: req.params.category
+    });
+
+    res.status(200).json({
+      message: "Books by category retrieved successfully",
+      books
+    });
+  } catch (error) {
+    res.status(500).json({
+      message: "Failed to get books by category",
+      error: error.message
+    });
+  }
+}
+
+
 async function updateBook(req, res) {
   try {
     const book = await Book.findByIdAndUpdate(
@@ -223,10 +258,13 @@ async function increaseBookStock(req, res) {
 
 
 
+
+
 export {
   createBook,
   getBooks,
   getBookById,
+  getBooksByCategory,
   updateBook,
   deleteBook,
   decreaseBookStock,

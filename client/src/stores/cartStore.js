@@ -1,3 +1,4 @@
+
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import {
   addToCartService,
@@ -6,47 +7,74 @@ import {
   removeFromCartService
 } from "../services/cartService";
 
-// Thunks
+function getCustomerId() {
+  const savedUser = localStorage.getItem("user");
 
-export const getCartItemsAction = createAsyncThunk("cart/getCartItems", async () => {
-  const data = await getCartService(); // [{ id, title, quantity }]
-  return data;
-});
+  if (!savedUser) {
+    throw new Error("Please log in before using your cart.");
+  }
 
-export const addToCartAction = createAsyncThunk("cart/addToCart", async (item) => {
-  const res = await addToCartService(item); // returns formatted item
-  return res;
-});
+  const user = JSON.parse(savedUser);
 
-export const updateCartItemAction = createAsyncThunk("cart/updateCartItem", async ({ id, qty }) => {
-  const res = await updateCartItemService(id, qty); // returns updated item from backend
-  return { id, qty }; // Keep it simple for reducer logic
-});
+  if (!user.id) {
+    throw new Error("User ID not found. Please log in again.");
+  }
 
-export const removeFromCartAction = createAsyncThunk("cart/removeFromCart", async (id) => {
-  await removeFromCartService(id); // API deletes item
-  return id; // return the ID to update Redux state
-});
+  return user.id;
+}
 
-// Slice
+export const getCartItemsAction = createAsyncThunk(
+  "cart/getCartItems",
+  async () => {
+    const customerId = getCustomerId();
+    return await getCartService(customerId);
+  }
+);
+
+export const addToCartAction = createAsyncThunk(
+  "cart/addToCart",
+  async (item) => {
+    const customerId = getCustomerId();
+    return await addToCartService(item, customerId);
+  }
+);
+
+export const updateCartItemAction = createAsyncThunk(
+  "cart/updateCartItem",
+  async ({ id, qty }) => {
+    const customerId = getCustomerId();
+    return await updateCartItemService(id, qty, customerId);
+  }
+);
+
+export const removeFromCartAction = createAsyncThunk(
+  "cart/removeFromCart",
+  async (id) => {
+    const customerId = getCustomerId();
+    return await removeFromCartService(id, customerId);
+  }
+);
 
 const cartStore = createSlice({
   name: "carts",
+
   initialState: {
     cartItems: [],
     status: "",
   },
+
   reducers: {
     resetCartStatus: (state) => {
       state.status = "";
     },
+
     clearCart: (state) => {
       state.cartItems = [];
     },
   },
+
   extraReducers: (builder) => {
     builder
-      // GET
       .addCase(getCartItemsAction.pending, (state) => {
         state.status = "pending";
       })
@@ -58,7 +86,6 @@ const cartStore = createSlice({
         state.status = "success";
       })
 
-      // ADD
       .addCase(addToCartAction.pending, (state) => {
         state.status = "pending";
       })
@@ -66,17 +93,10 @@ const cartStore = createSlice({
         state.status = "failed";
       })
       .addCase(addToCartAction.fulfilled, (state, action) => {
-        const newItem = action.payload;
-        const existingItem = state.cartItems.find(item => item.id === newItem.id);
-        if (existingItem) {
-          existingItem.quantity += newItem.quantity || 1;
-        } else {
-          state.cartItems.push({ ...newItem, quantity: newItem.quantity || 1 });
-        }
+        state.cartItems = action.payload || [];
         state.status = "success";
       })
 
-      // ✅ UPDATE
       .addCase(updateCartItemAction.pending, (state) => {
         state.status = "pending";
       })
@@ -84,15 +104,10 @@ const cartStore = createSlice({
         state.status = "failed";
       })
       .addCase(updateCartItemAction.fulfilled, (state, action) => {
-        const { id, qty } = action.payload;
-        const item = state.cartItems.find(item => item.id === id);
-        if (item) {
-          item.quantity = qty;
-        }
+        state.cartItems = action.payload || [];
         state.status = "success";
       })
 
-      // ✅ REMOVE
       .addCase(removeFromCartAction.pending, (state) => {
         state.status = "pending";
       })
@@ -100,14 +115,12 @@ const cartStore = createSlice({
         state.status = "failed";
       })
       .addCase(removeFromCartAction.fulfilled, (state, action) => {
-        const id = action.payload;
-        state.cartItems = state.cartItems.filter(item => item.id !== id);
+        state.cartItems = action.payload || [];
         state.status = "success";
       });
   },
 });
 
-// Exports
-export const { resetCartStatus,clearCart } = cartStore.actions;
-export default cartStore;
+export const { resetCartStatus, clearCart } = cartStore.actions;
 
+export default cartStore;

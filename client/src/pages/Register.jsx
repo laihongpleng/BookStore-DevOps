@@ -16,10 +16,14 @@ export default function Register() {
 
   const handleRegister = async () => {
     try {
-      const res = await api.post("/auth/register", { username, email, password });
+      const res = await api.post("/auth/register", {
+        name: username,
+        email,
+        password
+      });
       if (res.status === 201) {
         alert("Registration successfullll");
-        clearForm(); // clear the form
+        clearForm();
         navigate("/login");
       } else {
         alert(res.data.message || "Registration failed");

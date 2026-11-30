@@ -45,7 +45,6 @@ export default function NewBook({ addToCart }) {
                       onClick={() => addToCart(book)}
                       style={{ maxWidth: "150px" }}
                     >
-                      Add to Cart
                     </button>
                   </div>
                 </div>

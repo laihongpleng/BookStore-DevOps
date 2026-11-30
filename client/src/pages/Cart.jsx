@@ -1,151 +1,241 @@
-import { useEffect } from "react";
+
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useSelector, useDispatch } from "react-redux";
 import {
   getCartItemsAction,
   updateCartItemAction,
   removeFromCartAction,
-  resetCartStatus,
 } from "../stores/cartStore";
+import { Trash2 } from "lucide-react";
 
 export default function Cart() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
-  // Destructure lastAction here to control alert behavior
-  const { cartItems = [], status, error, lastAction } = useSelector(
+  const { cartItems = [] } = useSelector(
     (state) => state.carts || {}
   );
 
+  const [initialLoading, setInitialLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [quantities, setQuantities] = useState({});
+  const [updatingItems, setUpdatingItems] = useState({});
+  const [removingItems, setRemovingItems] = useState({});
+
   useEffect(() => {
-    dispatch(getCartItemsAction());
+    async function loadCart() {
+      try {
+        await dispatch(getCartItemsAction()).unwrap();
+      } catch (error) {
+        setLoadError(error.message || "Failed to load cart.");
+      } finally {
+        setInitialLoading(false);
+      }
+    }
+
+    loadCart();
   }, [dispatch]);
 
-  // Alert only when an item is successfully added to cart
-  useEffect(() => {
-    if (status === "success" && lastAction === "addToCart") {
-      alert("Item added to cart!");
-      dispatch(resetCartStatus()); // reset status & lastAction to prevent repeated alerts
-    }
-  }, [status, lastAction, dispatch]);
+  const updateQty = async (itemId, originalQty) => {
+    const quantity = Math.max(
+      1,
+      Number(quantities[itemId] ?? originalQty) || 1
+    );
 
-  const updateQty = (id, qty) => {
-    const quantity = qty < 1 ? 1 : qty;
-    dispatch(updateCartItemAction({ id, qty: quantity }));
+    setQuantities((previous) => ({
+      ...previous,
+      [itemId]: quantity,
+    }));
+
+    if (quantity === originalQty) {
+      setQuantities((previous) => {
+        const updated = { ...previous };
+        delete updated[itemId];
+        return updated;
+      });
+      return;
+    }
+
+    setUpdatingItems((previous) => ({
+      ...previous,
+      [itemId]: true,
+    }));
+
+    try {
+      await dispatch(
+        updateCartItemAction({
+          id: itemId,
+          qty: quantity,
+        })
+      ).unwrap();
+
+      setQuantities((previous) => {
+        const updated = { ...previous };
+        delete updated[itemId];
+        return updated;
+      });
+    } catch (error) {
+      console.error("Error updating quantity:", error);
+      alert(error.message || "Failed to update quantity.");
+
+      setQuantities((previous) => {
+        const updated = { ...previous };
+        delete updated[itemId];
+        return updated;
+      });
+    } finally {
+      setUpdatingItems((previous) => ({
+        ...previous,
+        [itemId]: false,
+      }));
+    }
   };
 
-  const removeItem = async (cartItemId) => {
-  if (!cartItemId) {
-    console.error("❌ cartItemId is undefined when trying to remove item.");
-    return;
-  }
-  try {
-    await dispatch(removeFromCartAction(cartItemId));
-    dispatch(getCartItemsAction()); // Refresh cart after removal
-  } catch (error) {
-    console.error("Error removing item:", error);
-  }
-};
+  const removeItem = async (itemId) => {
+    setRemovingItems((previous) => ({
+      ...previous,
+      [itemId]: true,
+    }));
 
+    try {
+      await dispatch(removeFromCartAction(itemId)).unwrap();
+    } catch (error) {
+      console.error("Error removing item:", error);
+      alert(error.message || "Failed to remove item.");
+    } finally {
+      setRemovingItems((previous) => ({
+        ...previous,
+        [itemId]: false,
+      }));
+    }
+  };
 
-  const total = cartItems?.reduce((acc, item) => acc + item.price * item.quantity, 0);
+  const total = cartItems.reduce(
+    (acc, item) =>
+      acc + Number(item.price || 0) * Number(item.quantity || 0),
+    0
+  );
+
+  if (initialLoading) {
+    return (
+      <div className="container py-5 text-center">
+        <div className="spinner-border text-primary" role="status">
+          <span className="visually-hidden">Loading...</span>
+        </div>
+        <p className="mt-2">Loading your cart...</p>
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className="container py-5">
+        <div className="alert alert-danger text-center">
+          {loadError}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="container py-4">
-      <h2 className="text-center text-purple mb-4">🛒 Your Shopping Cart</h2>
+      <h2 className="text-center text-purple mb-4">
+        🛒 Your Shopping Cart
+      </h2>
 
-      {status === "loading" ? (
-        <div className="text-center">
-          <div className="spinner-border text-primary" role="status">
-            <span className="visually-hidden">Loading...</span>
-          </div>
-        </div>
-      ) : error ? (
-        <div className="alert alert-danger text-center">Error: {error}</div>
-      ) : cartItems.length === 0 ? (
+      {cartItems.length === 0 ? (
         <div
-          className="alert alert-info text-center d-flex flex-column align-items-center justify-content-center p-2"
+          className="alert alert-info text-center d-flex flex-column align-items-center justify-content-center p-3"
           style={{ maxWidth: "300px", margin: "0 auto", fontSize: "14px" }}
         >
           <p className="mb-2">Your cart is empty.</p>
           <img
             src="https://i.pinimg.com/1200x/c6/0f/ea/c60fea3ac3aab2e82c2f7ea901ef55f6.jpg"
             alt="Empty cart"
-            style={{ width: "60px", height: "60px", objectFit: "cover", borderRadius: "8px" }}
+            style={{
+              width: "60px",
+              height: "60px",
+              objectFit: "cover",
+              borderRadius: "8px",
+            }}
           />
         </div>
       ) : (
         <div className="row">
-          {cartItems.map((item, index) => {
-            if (!item.book_id) {
-              console.error("⚠️ Book ID is missing for cart item:", item);
-              return null;
-            }
-            const id = item.book_id;
+          {cartItems.map((item) => (
+            <div
+              key={item._id}
+              className="col-12 mb-3 p-3 border rounded shadow-sm d-flex align-items-center"
+            >
+              <img
+                src={item.image || "https://placehold.co/80x80?text=No+Image"}
+                onError={(e) => {
+                  e.target.onerror = null;
+                  e.target.src = "https://placehold.co/80x80?text=No+Image";
+                }}
+                alt={item.bookName}
+                className="img-thumbnail"
+                style={{
+                  width: "80px",
+                  height: "80px",
+                  objectFit: "cover",
+                }}
+              />
 
-            return (
-              <div
-                key={`${id}-${index}`}
-                className="col-12 mb-3 p-3 border rounded shadow-sm d-flex align-items-center"
-              >
-                <img
-                  src={item.image || "https://placehold.co/80x80?text=No+Image"}
-                  onError={(e) => {
-                    e.target.onerror = null;
-                    e.target.src = "https://placehold.co/80x80?text=No+Image";
-                  }}
-                  alt={item.title}
-                  className="img-thumbnail"
-                  style={{ width: "80px", height: "80px", objectFit: "cover" }}
-                />
-                <div className="ms-3 flex-grow-1">
-                  <h5 className="mb-1">{item.title}</h5>
-                  <p className="text-muted mb-0">${item.price}</p>
-                </div>
+              <div className="ms-3 flex-grow-1">
+                <h5 className="mb-1">{item.bookName}</h5>
+                <p className="text-muted mb-0">
+                  ${Number(item.price).toFixed(2)}
+                </p>
+              </div>
+
+              <div className="me-3 text-center">
                 <input
                   type="number"
                   min="1"
-                  value={item.quantity}
-                  onChange={(e) => updateQty(id, parseInt(e.target.value || "1"))}
-                  className="form-control me-3"
+                  value={quantities[item._id] ?? item.quantity}
+                  onChange={(e) =>
+                    setQuantities((previous) => ({
+                      ...previous,
+                      [item._id]: e.target.value,
+                    }))
+                  }
+                  onBlur={() => updateQty(item._id, item.quantity)}
+                  className="form-control"
                   style={{ width: "80px" }}
+                  disabled={updatingItems[item._id]}
                 />
-                <button
-                  className="btn btn-outline-danger"
-                  onClick={() => removeItem(item.cart_item_id)}
-                  disabled={status === "loading"}
-                >
-                  {status === "loading" ? (
-                    <span
-                      className="spinner-border spinner-border-sm"
-                      role="status"
-                      aria-hidden="true"
-                    ></span>
-                  ) : (
-                    "Remove"
-                  )}
-                </button>
+
+                {updatingItems[item._id] && (
+                  <small className="text-primary">Saving...</small>
+                )}
               </div>
-            );
-          })}
+
+              <button
+                className="btn btn-outline-danger"
+                onClick={() => removeItem(item._id)}
+                disabled={removingItems[item._id]}
+              >
+
+                <Trash2 size={18} />
+              </button>
+            </div>
+          ))}
 
           <div className="col-12 text-end mt-4">
-            <h4 className="fw-bold">Total: ${total?.toFixed(2)}</h4>
+            <h4 className="fw-bold">
+              Total: ${total.toFixed(2)}
+            </h4>
+
             <button
               className="btn btn-primary mt-2 me-2"
-              disabled={cartItems.length === 0 || status === "loading"}
+              disabled={cartItems.length === 0}
               onClick={() => navigate("/checkout")}
             >
-              {status === "loading" ? (
-                <span
-                  className="spinner-border spinner-border-sm"
-                  role="status"
-                  aria-hidden="true"
-                ></span>
-              ) : (
-                "Checkout"
-              )}
+              Checkout
             </button>
+
             <Link to="/" className="btn btn-outline-secondary mt-2">
               Back to shopping
             </Link>
