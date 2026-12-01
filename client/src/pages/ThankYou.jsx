@@ -10,7 +10,7 @@ export default function ThankYou() {
         We've received your order and will process it shortly. You’ll get a confirmation via phone or email.
       </p>
       <div className="d-flex justify-content-center gap-3">
-        <Link to="/orders" className="btn btn-primary">
+        <Link to="/Profile" className="btn btn-primary">
           View Orders
         </Link>
         <Link to="/" className="btn btn-success">
