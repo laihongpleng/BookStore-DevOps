@@ -1,0 +1,109 @@
+
+name: BookStore CI/CD
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: Install and Validate
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install and build frontend
+        working-directory: client
+        run: |
+          npm ci
+          npm run build
+
+      - name: Install and check API Gateway
+        working-directory: server/api-gateway
+        run: |
+          npm ci
+          find src -type f -name '*.js' -print0 | xargs -0 -r -n1 node --check
+
+      - name: Install and check User Service
+        working-directory: server/services/user-service
+        run: |
+          npm ci
+          find src -type f -name '*.js' -print0 | xargs -0 -r -n1 node --check
+
+      - name: Install and check Book Service
+        working-directory: server/services/book-service
+        run: |
+          npm ci
+          find src -type f -name '*.js' -print0 | xargs -0 -r -n1 node --check
+
+      - name: Install and check Order Service
+        working-directory: server/services/order-service
+        run: |
+          npm ci
+          find src -type f -name '*.js' -print0 | xargs -0 -r -n1 node --check
+
+  docker:
+    name: Build and Push Docker Images
+    runs-on: ubuntu-latest
+    needs: ci
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: frontend
+            context: ./client
+            image: bookstore-frontend
+
+          - service: api-gateway
+            context: ./server/api-gateway
+            image: bookstore-api-gateway
+
+          - service: user-service
+            context: ./server/services/user-service
+            image: bookstore-user-service
+
+          - service: book-service
+            context: ./server/services/book-service
+            image: bookstore-book-service
+
+          - service: order-service
+            context: ./server/services/order-service
+            image: bookstore-order-service
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push ${{ matrix.service }}
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          push: true
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/${{ matrix.image }}:1.0
+            ${{ secrets.DOCKERHUB_USERNAME }}/${{ matrix.image }}:latest
