@@ -20,10 +20,14 @@ app.get("/", (req, res) => {
 app.use("/api/orders", orderRoutes);
 app.use("/api/cart", cartRoutes);
 
-connectDB();
-
 const PORT = process.env.PORT || 5002;
 
-app.listen(PORT, () => {
-  console.log(`Order Service running on port ${PORT}`);
-});
+async function startServer() {
+  await connectDB();
+
+  app.listen(PORT, "0.0.0.0", () => {
+    console.log(`Order Service running on port ${PORT}`);
+  });
+}
+
+startServer();

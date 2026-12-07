@@ -1,0 +1,67 @@
+services:
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+    container_name: bookstore-client
+    ports:
+      - "5173:80"
+    depends_on:
+      - api-gateway
+    restart: unless-stopped
+
+  api-gateway:
+    build:
+      context: ./server/api-gateway
+      dockerfile: Dockerfile
+    container_name: bookstore-api-gateway
+    env_file:
+      - ./server/api-gateway/.env
+    environment:
+      BOOK_SERVICE_URL: http://book-service:5001
+      ORDER_SERVICE_URL: http://order-service:5002
+      USER_SERVICE_URL: http://user-service:5003
+    ports:
+      - "5000:5000"
+    depends_on:
+      - book-service
+      - order-service
+      - user-service
+    restart: unless-stopped
+
+  book-service:
+    build:
+      context: ./server/services/book-service
+      dockerfile: Dockerfile
+    container_name: bookstore-book-service
+    env_file:
+      - ./server/services/book-service/.env
+    expose:
+      - "5001"
+    restart: unless-stopped
+
+  order-service:
+    build:
+      context: ./server/services/order-service
+      dockerfile: Dockerfile
+    container_name: bookstore-order-service
+    env_file:
+      - ./server/services/order-service/.env
+    environment:
+      BOOK_SERVICE_URL: http://book-service:5001
+    depends_on:
+      - book-service
+    expose:
+      - "5002"
+    restart: unless-stopped
+
+  user-service:
+    build:
+      context: ./server/services/user-service
+      dockerfile: Dockerfile
+    container_name: bookstore-user-service
+    env_file:
+      - ./server/services/user-service/.env
+    expose:
+      - "5003"
+    restart: unless-stopped
