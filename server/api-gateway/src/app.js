@@ -3,12 +3,17 @@ import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
 import { createProxyMiddleware } from "http-proxy-middleware";
+import { metricsMiddleware, metricsHandler } from "./metrics.js";
+
 
 dotenv.config();
 
 const app = express();
 
 app.use(cors());
+
+app.use(metricsMiddleware);
+app.get("/metrics", metricsHandler);
 
 app.get("/", (req, res) => {
   res.json({

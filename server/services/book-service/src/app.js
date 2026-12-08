@@ -2,6 +2,7 @@ import dotenv from "dotenv";
 import express from "express";
 import cors from "cors";
 import bookRoutes from "./routes/bookRoutes.js";
+import { metricsMiddleware, metricsHandler } from "./metrics.js";
 
 dotenv.config();
 const app = express();
@@ -11,6 +12,9 @@ app.use(cors({
 }));
 
 app.use(express.json());
+
+app.use(metricsMiddleware);
+app.get("/metrics", metricsHandler);
 
 app.use("/api/books", bookRoutes);
 
