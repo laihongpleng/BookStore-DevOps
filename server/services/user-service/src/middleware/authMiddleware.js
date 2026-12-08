@@ -1,35 +1,30 @@
-
 import jwt from "jsonwebtoken";
 
-function protect(req, res, next) {
+// Verifies the access token and sets req.user = { id, role }
+export function protect(req, res, next) {
+  const header = req.headers.authorization;
+
+  if (!header?.startsWith("Bearer ")) {
+    return res.status(401).json({ message: "Not authenticated" });
+  }
+
   try {
-    const authHeader = req.headers.authorization;
-
-    // Check token
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
-      return res.status(401).json({
-        message: "Access denied. No token provided."
-      });
-    }
-
-    // Get token
-    const token = authHeader.split(" ")[1];
-
-    // Verify token
-    const decoded = jwt.verify(
-      token,
-      process.env.JWT_SECRET
-    );
-
-    req.user = decoded;
-
+    const payload = jwt.verify(header.split(" ")[1], process.env.JWT_SECRET);
+    req.user = { id: payload.id, role: payload.role };
     next();
-
   } catch (error) {
-    return res.status(401).json({
-      message: "Invalid or expired token"
-    });
+    const message =
+      error.name === "TokenExpiredError" ? "Token expired" : "Invalid token";
+    return res.status(401).json({ message });
   }
 }
 
-export default protect;
+// for the admin router.get("/admin", protect, authorize("admin"))
+export function authorize(...roles) {
+  return (req, res, next) => {
+    if (!roles.includes(req.user?.role)) {
+      return res.status(403).json({ message: "Forbidden" });
+    }
+    next();
+  };
+}
