@@ -84,7 +84,7 @@ export default function Login() {
             <div className="input-group">
               <input
                 id="passwordInput"
-                type={showPassword ? "text" : "password"}
+                type="password"
                 className="form-control form-control-lg fs-6 rounded-start-3"
                 placeholder="Enter your password"
                 value={password}
