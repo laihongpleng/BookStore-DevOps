@@ -80,3 +80,31 @@ services:
       - order-service
       - user-service
     restart: unless-stopped
+
+  loki:
+    image: grafana/loki:latest
+    container_name: bookstore-loki
+    command:
+      - -config.file=/etc/loki/loki-config.yml
+    volumes:
+      - ./monitoring/logging/loki/loki-config.yml:/etc/loki/loki-config.yml:ro
+      - loki-data:/loki
+    restart: unless-stopped
+
+  alloy:
+    image: grafana/alloy:latest
+    container_name: bookstore-alloy
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - /etc/alloy/config.alloy
+    volumes:
+      - ./monitoring/logging/alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on:
+      - loki
+    ports:
+      - "127.0.0.1:12345:12345"
+    restart: unless-stopped    
+volumes:
+  loki-data:
