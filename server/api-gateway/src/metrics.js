@@ -16,10 +16,21 @@ const httpDuration = new client.Histogram({
 
 export function metricsMiddleware(req, res, next) {
   if (req.path === "/metrics") return next();
+  const startedAt = Date.now();
   const end = httpDuration.startTimer();
   res.on("finish", () => {
     const route = "/" + req.originalUrl.split("?")[0].split("/").slice(1, 3).join("/");
     end({ method: req.method, route, status_code: res.statusCode });
+
+    // one JSON log line per request, collected by Alloy and sent to Loki
+    const level = res.statusCode >= 500 ? "error" : res.statusCode >= 400 ? "warn" : "info";
+    console.log(JSON.stringify({
+      level,
+      method: req.method,
+      url: req.originalUrl,
+      status: res.statusCode,
+      duration_ms: Date.now() - startedAt,
+    }));
   });
   next();
 }
