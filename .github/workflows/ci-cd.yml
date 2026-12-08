@@ -46,10 +46,11 @@ jobs:
           npm test
           find src -type f -name '*.js' -print0 | xargs -0 -r -n1 node --check
 
-      - name: Install and check Book Service
+      - name: Install, test and check Book Service
         working-directory: server/services/book-service
         run: |
           npm ci
+          npm test
           find src -type f -name '*.js' -print0 | xargs -0 -r -n1 node --check
 
       - name: Install and check Order Service
