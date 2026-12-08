@@ -30,6 +30,7 @@ jobs:
         working-directory: client
         run: |
           npm ci
+          npm run lint
           npm run build
 
       - name: Install and check API Gateway
@@ -38,10 +39,11 @@ jobs:
           npm ci
           find src -type f -name '*.js' -print0 | xargs -0 -r -n1 node --check
 
-      - name: Install and check User Service
+      - name: Install, test and check User Service
         working-directory: server/services/user-service
         run: |
           npm ci
+          npm test
           find src -type f -name '*.js' -print0 | xargs -0 -r -n1 node --check
 
       - name: Install and check Book Service
