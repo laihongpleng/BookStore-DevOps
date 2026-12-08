@@ -1,18 +1,16 @@
-import React, { createContext, useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
+import { AuthContext } from "./authContextValue";
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-
-export const AuthContext = createContext();
+export { AuthContext };
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(() => {
-    // Try to get user from localStorage on init
     const saved = localStorage.getItem("user");
     return saved ? JSON.parse(saved) : null;
   });
+
   const [token, setToken] = useState(() => localStorage.getItem("token") || null);
 
-  // Save user and token to localStorage when they change
   useEffect(() => {
     if (user && token) {
       localStorage.setItem("user", JSON.stringify(user));

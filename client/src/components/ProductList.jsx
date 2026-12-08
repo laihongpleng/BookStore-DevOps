@@ -12,7 +12,7 @@ const ProductList = ({ data }) => {
     if (status === 'success') {
       dispatch(resetCartStatus());
     }
-  }, [status]);
+  }, [dispatch, status]);
 
   const handleAddToCart = (product) => {
     dispatch(addToCartAction(product));

@@ -19,16 +19,16 @@ import {
 } from "lucide-react";
 
 export default function Profile() {
-  const { user, token, logout, login } = useContext(AuthContext);
+  const { user,  logout, } = useContext(AuthContext);
   const navigate = useNavigate();
 
   const [username, setUsername] = useState(
     user?.username || user?.name || ""
   );
   const [email, setEmail] = useState(user?.email || "");
-  const [oldPassword, setOldPassword] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [loading, setLoading] = useState(false);
+  // const [oldPassword, setOldPassword] = useState("");
+  // const [newPassword, setNewPassword] = useState("");
+  // const [loading, setLoading] = useState(false);
 
   const [orders, setOrders] = useState([]);
   const [ordersLoading, setOrdersLoading] = useState(true);
@@ -76,43 +76,43 @@ setOrders(
     fetchOrderHistory();
   }, [user?.id]);
 
-  const handleSave = async () => {
-    if (!username.trim() || !email.trim()) {
-      alert("Name and email are required.");
-      return;
-    }
+  // const handleSave = async () => {
+  //   if (!username.trim() || !email.trim()) {
+  //     alert("Name and email are required.");
+  //     return;
+  //   }
 
-    if (newPassword && !oldPassword) {
-      alert("Please enter your current password to change your password.");
-      return;
-    }
+  //   if (newPassword && !oldPassword) {
+  //     alert("Please enter your current password to change your password.");
+  //     return;
+  //   }
 
-    setLoading(true);
+  //   setLoading(true);
 
-    try {
-      const response = await api.put("/auth/profile", {
-        username: username.trim(),
-        email: email.trim(),
-        ...(newPassword ? { oldPassword, newPassword } : {}),
-      });
+  //   try {
+  //     const response = await api.put("/auth/profile", {
+  //       username: username.trim(),
+  //       email: email.trim(),
+  //       ...(newPassword ? { oldPassword, newPassword } : {}),
+  //     });
 
-      if (response.status === 200) {
-        login(response.data.user, token);
+  //     if (response.status === 200) {
+  //       login(response.data.user, token);
 
-        alert("Profile updated successfully!");
+  //       alert("Profile updated successfully!");
 
-        setOldPassword("");
-        setNewPassword("");
-      }
-    } catch (error) {
-      alert(
-        error.response?.data?.message ||
-        "An error occurred while updating your profile."
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
+  //       setOldPassword("");
+  //       setNewPassword("");
+  //     }
+  //   } catch (error) {
+  //     alert(
+  //       error.response?.data?.message ||
+  //       "An error occurred while updating your profile."
+  //     );
+  //   } finally {
+  //     setLoading(false);
+  //   }
+  // };
 
   const handleLogout = () => {
     logout();
@@ -229,7 +229,6 @@ setOrders(
                   className="form-control rounded-3"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  disabled={loading}
                 />
               </div>
 
@@ -244,7 +243,6 @@ setOrders(
                   className="form-control rounded-3"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  disabled={loading}
                 />
               </div>
 

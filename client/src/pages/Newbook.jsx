@@ -38,7 +38,7 @@ export default function NewBooks() {
       try {
         const res = await axios.get(`http://localhost:5000/api/books?createdAfter=${dateStr}`);
         setNewBooks(res.data);
-      } catch (err) {
+      } catch {
         setError("Failed to fetch new books.");
       } finally {
         setLoading(false);

@@ -15,9 +15,9 @@ const Home = () => {
         return a.homedata.products
     });
 
-    const categories = useSelector((state) => {
-        return state.homedata.categories
-    });
+    // const categories = useSelector((state) => {
+    //     return state.homedata.categories
+    // });
 
     useEffect(() => {
 
