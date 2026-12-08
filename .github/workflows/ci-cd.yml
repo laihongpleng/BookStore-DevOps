@@ -33,10 +33,11 @@ jobs:
           npm run lint
           npm run build
 
-      - name: Install and check API Gateway
+      - name: Install, test and check API Gateway
         working-directory: server/api-gateway
         run: |
           npm ci
+          npm test
           find src -type f -name '*.js' -print0 | xargs -0 -r -n1 node --check
 
       - name: Install, test and check User Service
