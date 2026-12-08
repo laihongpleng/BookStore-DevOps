@@ -6,6 +6,8 @@ export default function Register() {
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [message, setMessage] = useState("");
+  const [messageType, setMessageType] = useState("");
   const navigate = useNavigate();
 
   const clearForm = () => {
@@ -15,21 +17,27 @@ export default function Register() {
   };
 
   const handleRegister = async () => {
+    setMessage("");
+
     try {
       const res = await api.post("/auth/register", {
         name: username,
         email,
         password
       });
+
       if (res.status === 201) {
-        alert("Registration successfullll");
         clearForm();
-        navigate("/login");
-      } else {
-        alert(res.data.message || "Registration failed");
+        setMessageType("success");
+        setMessage("Registration successful! Redirecting to login...");
+
+        setTimeout(() => {
+          navigate("/login");
+        }, 1500);
       }
     } catch (e) {
-      alert("Registration failed: " + (e.response?.data?.message || e.message));
+      setMessageType("danger");
+      setMessage(e.response?.data?.message || "Registration failed. Please try again.");
     }
   };
 
@@ -37,6 +45,13 @@ export default function Register() {
     <div className="container d-flex justify-content-center align-items-center min-vh-100">
       <div className="card p-4 shadow-sm" style={{ maxWidth: "400px", width: "100%" }}>
         <h3 className="text-center mb-4">Register</h3>
+
+        {message && (
+          <div className={`alert alert-${messageType}`} role="alert">
+            {message}
+          </div>
+        )}
+
         <div className="mb-3">
           <label>Full Name</label>
           <input
@@ -46,6 +61,7 @@ export default function Register() {
             onChange={(e) => setUsername(e.target.value)}
           />
         </div>
+
         <div className="mb-3">
           <label>Email</label>
           <input
@@ -55,6 +71,7 @@ export default function Register() {
             onChange={(e) => setEmail(e.target.value)}
           />
         </div>
+
         <div className="mb-3">
           <label>Password</label>
           <input
@@ -64,9 +81,11 @@ export default function Register() {
             onChange={(e) => setPassword(e.target.value)}
           />
         </div>
+
         <button className="btn btn-success w-100" onClick={handleRegister}>
           Register
         </button>
+
         <div className="text-center mt-3">
           <small>
             Already have an account? <Link to="/login">Login</Link>
