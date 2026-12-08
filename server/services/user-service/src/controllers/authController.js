@@ -1,144 +1,174 @@
-
-import User from "../models/User.js";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import User from "../models/User.js";
 
-// Register user
+const { JWT_SECRET, JWT_REFRESH_SECRET, NODE_ENV } = process.env;
+
+// Fail fast at startup instead of at the first login
+if (!JWT_SECRET || !JWT_REFRESH_SECRET) {
+  throw new Error("JWT_SECRET and JWT_REFRESH_SECRET must be set");
+}
+
+const BCRYPT_ROUNDS = 12;
+const ACCESS_TTL = "15m";
+const REFRESH_TTL = "7d";
+const REFRESH_COOKIE_MS = 7 * 24 * 60 * 60 * 1000;
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const DUMMY_HASH = bcrypt.hashSync("not-a-real-password", BCRYPT_ROUNDS);
+
+const isNonEmptyString = (v) => typeof v === "string" && v.trim().length > 0;
+const normalizeEmail = (email) => email.trim().toLowerCase();
+
+const signAccessToken = (user) =>
+  jwt.sign({ id: user._id, role: user.role }, JWT_SECRET, {
+    expiresIn: ACCESS_TTL,
+  });
+
+const signRefreshToken = (user) =>
+  jwt.sign({ id: user._id }, JWT_REFRESH_SECRET, { expiresIn: REFRESH_TTL });
+
+const setRefreshCookie = (res, token) =>
+  res.cookie("refreshToken", token, {
+    httpOnly: true, 
+    secure: NODE_ENV === "production",
+    sameSite: "strict",
+    path: "/api/auth", 
+    maxAge: REFRESH_COOKIE_MS,
+  });
+
+const publicUser = (user) => ({
+  id: user._id,
+  name: user.name,
+  email: user.email,
+  role: user.role,
+});
+
+const serverError = (res, label, error) => {
+  console.error(`${label}:`, error); // log details server-side only
+  return res.status(500).json({ message: `${label}. Please try again later.` });
+};
+
+// ---------- Controllers ----------
 async function register(req, res) {
   try {
     const { name, email, password } = req.body;
 
-    // Check required fields
-    if (!name || !email || !password) {
-      return res.status(400).json({
-        message: "Please provide all required fields"
-      });
+    if (![name, email, password].every(isNonEmptyString)) {
+      return res
+        .status(400)
+        .json({ message: "Name, email and password are required" });
     }
 
-    // Check if email already exists
-    const existingUser = await User.findOne({ email });
+    const cleanEmail = normalizeEmail(email);
 
-    if (existingUser) {
-      return res.status(409).json({
-        message: "Email already registered"
-      });
+    if (!EMAIL_REGEX.test(cleanEmail)) {
+      return res.status(400).json({ message: "Invalid email address" });
     }
 
-    // Hash password
-    const hashedPassword = await bcrypt.hash(password, 10);
+    if (password.length < 8 || password.length > 72) {
+      return res
+        .status(400)
+        .json({ message: "Password must be between 8 and 72 characters" });
+    }
 
-    // Create new user
+    const hashedPassword = await bcrypt.hash(password, BCRYPT_ROUNDS);
+
     const newUser = await User.create({
-      name,
-      email,
-      password: hashedPassword
+      name: name.trim(),
+      email: cleanEmail,
+      password: hashedPassword,
     });
 
-    res.status(201).json({
+    return res.status(201).json({
       message: "User registered successfully",
-      user: {
-        id: newUser._id,
-        name: newUser.name,
-        email: newUser.email,
-        role: newUser.role
-      }
+      user: publicUser(newUser),
     });
-
   } catch (error) {
-    res.status(500).json({
-      message: "Registration failed",
-      error: error.message
-    });
+    if (error.code === 11000) {
+      return res.status(409).json({ message: "Email already registered" });
+    }
+    return serverError(res, "Registration failed", error);
   }
 }
-
 
 async function login(req, res) {
   try {
     const { email, password } = req.body;
 
-    // Check required fields
-    if (!email || !password) {
-      return res.status(400).json({
-        message: "Please provide email and password"
-      });
-    }
-      
-      
-
-    // Find user by email
-    const user = await User.findOne({ email });
-
-    if (!user) {
-      return res.status(401).json({
-        message: "Invalid email or password"
-      });
+    if (!isNonEmptyString(email) || !isNonEmptyString(password)) {
+      return res
+        .status(400)
+        .json({ message: "Please provide email and password" });
     }
 
-    // Compare password
-    const isMatch = await bcrypt.compare(
-      password,
-      user.password
+    const user = await User.findOne({ email: normalizeEmail(email) }).select(
+      "+password"
     );
 
-    if (!isMatch) {
-      return res.status(401).json({
-        message: "Invalid email or password"
-      });
+    const isMatch = await bcrypt.compare(password, user?.password ?? DUMMY_HASH);
+
+    if (!user || !isMatch) {
+      return res.status(401).json({ message: "Invalid email or password" });
     }
 
-    const token = jwt.sign(
-    {
-    id: user._id,
-    role: user.role
-    },
-    process.env.JWT_SECRET,
-    {
-    expiresIn: "1d"
-     }
-    );
-    res.status(200).json({
-  message: "Login successful",
-  token,
-  user: {
-    id: user._id,
-    name: user.name,
-    email: user.email,
-    role: user.role
-  }
-});
+    setRefreshCookie(res, signRefreshToken(user));
 
-  } catch (error) {
-    res.status(500).json({
-      message: "Login failed",
-      error: error.message
+    return res.status(200).json({
+      message: "Login successful",
+      token: signAccessToken(user),
+      user: publicUser(user),
     });
+  } catch (error) {
+    return serverError(res, "Login failed", error);
   }
 }
 
+async function refresh(req, res) {
+  try {
+    const token = req.cookies?.refreshToken;
+    if (!token) {
+      return res.status(401).json({ message: "No refresh token" });
+    }
+
+    let payload;
+    try {
+      payload = jwt.verify(token, JWT_REFRESH_SECRET);
+    } catch {
+      return res.status(401).json({ message: "Invalid or expired refresh token" });
+    }
+
+    const user = await User.findById(payload.id);
+    if (!user) {
+      return res.status(401).json({ message: "User no longer exists" });
+    }
+
+    return res.status(200).json({ token: signAccessToken(user) });
+  } catch (error) {
+    return serverError(res, "Token refresh failed", error);
+  }
+}
+
+function logout(req, res) {
+  res.clearCookie("refreshToken", { path: "/api/auth" });
+  return res.status(200).json({ message: "Logged out" });
+}
 
 async function getProfile(req, res) {
   try {
-    const user = await User.findById(req.user.id)
-      .select("-password");
+    const user = await User.findById(req.user.id).select("-password");
 
     if (!user) {
-      return res.status(404).json({
-        message: "User not found"
-      });
+      return res.status(404).json({ message: "User not found" });
     }
 
-    res.status(200).json({
+    return res.status(200).json({
       message: "Profile retrieved successfully",
-      user
+      user,
     });
-
   } catch (error) {
-    res.status(500).json({
-      message: "Failed to get profile",
-      error: error.message
-    });
+    return serverError(res, "Failed to get profile", error);
   }
 }
 
-export { register, login, getProfile };
+export { register, login, refresh, logout, getProfile };
