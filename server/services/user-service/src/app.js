@@ -1,6 +1,8 @@
 import express from "express";
 import cors from "cors";
 import authRoutes from "./routes/authRoutes.js";
+import { metricsMiddleware, metricsHandler } from "./metrics.js";
+
 
 const app = express();
 
@@ -9,6 +11,9 @@ app.use(cors({
 }));
 
 app.use(express.json());
+
+app.use(metricsMiddleware);
+app.get("/metrics", metricsHandler);
 
 app.use("/api/auth", authRoutes);
 
