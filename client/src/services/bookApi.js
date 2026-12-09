@@ -2,7 +2,7 @@
 import axios from "axios";
 
 const bookApi = axios.create({
-  baseURL: "http://localhost:5000/api/books"
+  baseURL: "/api/books"
 });
 
 // Automatically attach Admin JWT token

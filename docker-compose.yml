@@ -1,15 +1,19 @@
 services:
   client:
-    image: ${DOCKERHUB_USERNAME}/bookstore-frontend:latest
+    build:
+      context: ./client
+      dockerfile: Dockerfile
     container_name: bookstore-client
     ports:
-      - "80:80"
+      - "5173:80"
     depends_on:
       - api-gateway
     restart: unless-stopped
 
   api-gateway:
-    image: ${DOCKERHUB_USERNAME}/bookstore-api-gateway:latest
+    build:
+      context: ./server/api-gateway
+      dockerfile: Dockerfile
     container_name: bookstore-api-gateway
     env_file:
       - ./server/api-gateway/.env
@@ -17,6 +21,8 @@ services:
       BOOK_SERVICE_URL: http://book-service:5001
       ORDER_SERVICE_URL: http://order-service:5002
       USER_SERVICE_URL: http://user-service:5003
+    ports:
+      - "127.0.0.1:5000:5000"
     depends_on:
       - book-service
       - order-service
@@ -24,14 +30,20 @@ services:
     restart: unless-stopped
 
   book-service:
-    image: ${DOCKERHUB_USERNAME}/bookstore-book-service:latest
+    build:
+      context: ./server/services/book-service
+      dockerfile: Dockerfile
     container_name: bookstore-book-service
     env_file:
       - ./server/services/book-service/.env
+    expose:
+      - "5001"
     restart: unless-stopped
 
   order-service:
-    image: ${DOCKERHUB_USERNAME}/bookstore-order-service:latest
+    build:
+      context: ./server/services/order-service
+      dockerfile: Dockerfile
     container_name: bookstore-order-service
     env_file:
       - ./server/services/order-service/.env
@@ -39,13 +51,19 @@ services:
       BOOK_SERVICE_URL: http://book-service:5001
     depends_on:
       - book-service
+    expose:
+      - "5002"
     restart: unless-stopped
 
   user-service:
-    image: ${DOCKERHUB_USERNAME}/bookstore-user-service:latest
+    build:
+      context: ./server/services/user-service
+      dockerfile: Dockerfile
     container_name: bookstore-user-service
     env_file:
       - ./server/services/user-service/.env
+    expose:
+      - "5003"
     restart: unless-stopped
 
   # ---------- Monitoring ----------
@@ -54,6 +72,8 @@ services:
     container_name: bookstore-prometheus
     volumes:
       - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "127.0.0.1:9090:9090"
     depends_on:
       - api-gateway
       - book-service
@@ -83,6 +103,8 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     depends_on:
       - loki
+    ports:
+      - "127.0.0.1:12345:12345"
     restart: unless-stopped
 
   grafana:
@@ -90,7 +112,7 @@ services:
     container_name: bookstore-grafana
     environment:
       GF_SECURITY_ADMIN_USER: admin
-      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
     volumes:
       - ./monitoring/grafana/datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml:ro
       - grafana-data:/var/lib/grafana

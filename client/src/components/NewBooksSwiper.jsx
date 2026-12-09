@@ -36,7 +36,7 @@ export default function NewBooksSwiper() {
 
       try {
         const res = await axios.get(
-          `http://localhost:5000/api/books?createdAfter=${encodeURIComponent(dateStr)}`
+          `/api/books?createdAfter=${encodeURIComponent(dateStr)}`
         );
 
         setNewBooks(res.data.books || []);

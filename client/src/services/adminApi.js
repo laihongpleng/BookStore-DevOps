@@ -2,7 +2,7 @@
 import axios from "axios";
 
 const adminApi = axios.create({
-  baseURL: "http://localhost:5000/api/admin"
+  baseURL: "/api/admin"
 });
 
 adminApi.interceptors.request.use((config) => {

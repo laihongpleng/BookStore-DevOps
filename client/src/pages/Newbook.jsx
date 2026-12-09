@@ -36,7 +36,7 @@ export default function NewBooks() {
       const dateStr = fiveDaysAgo.toISOString().split("T")[0];
 
       try {
-        const res = await axios.get(`http://localhost:5000/api/books?createdAfter=${dateStr}`);
+        const res = await axios.get(`/api/books?createdAfter=${dateStr}`);
         setNewBooks(res.data);
       } catch {
         setError("Failed to fetch new books.");

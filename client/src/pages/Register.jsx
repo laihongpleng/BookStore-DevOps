@@ -26,7 +26,7 @@ const getRegisterErrorMessage = (error) => {
   }
 
   if (error?.request) {
-    return "Unable to reach the server. Check that your backend is running on http://localhost:5000 and CORS allows this site.";
+    return "Unable to reach the server. Please try again in a moment.";
   }
 
   return error?.message || "Registration failed. Please try again.";

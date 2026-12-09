@@ -25,7 +25,7 @@ export default function ProductDetail() {
 
       try {
         const response = await axios.get(
-          `http://localhost:5000/api/books/${id}`
+          `/api/books/${id}`
         );
 
         setProduct(response.data.book);

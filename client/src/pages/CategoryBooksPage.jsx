@@ -58,7 +58,7 @@ export default function CategoryBooksPage() {
 
     axios
       .get(
-        `http://localhost:5000/api/books/category/${encodeURIComponent(category)}`
+        `/api/books/category/${encodeURIComponent(category)}`
       )
       .then((res) => {
         setBooks(Array.isArray(res.data.books) ? res.data.books : []);
